@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Hunting Ghosts: Chain &amp; Jar</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0b0b0d;
+        color: #fff;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        overflow: hidden;
+      }
+      #app {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      header {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 12px;
+        background: #050506;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 17px;
+        font-style: italic;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      #pauseBtn {
+        touch-action: manipulation;
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #14141b;
+        color: #e8e8ee;
+        border: 1px solid #2a2a36;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      #restartBtn {
+        touch-action: manipulation;
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: #14141b;
+        color: #e8e8ee;
+        border: 1px solid #2a2a36;
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 16px 8px;
+        background: #101012;
+        border-bottom: 1px solid #17171c;
+      }
+      .stat {
+        display: flex;
+        flex-direction: column;
+      }
+      .stat.r {
+        align-items: flex-end;
+      }
+      .stat.c {
+        align-items: center;
+      }
+      .stat small {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        color: #8a8a96;
+        font-weight: 700;
+      }
+      .stat b {
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat b i {
+        font-size: 12px;
+        font-style: normal;
+        color: #8a8a96;
+        margin-left: 1px;
+      }
+      #time.low {
+        color: #ff8478;
+      }
+      #stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        background: radial-gradient(
+          ellipse at 50% 45%,
+          #1d1d21 0%,
+          #121214 70%
+        );
+      }
+      canvas {
+        touch-action: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: rgba(5, 5, 7, 0.78);
+        text-align: center;
+        padding: 24px;
+        z-index: 5;
+      }
+      .overlay.hidden {
+        display: none;
+      }
+      .overlay h2 {
+        margin: 0;
+        font-size: 26px;
+        font-style: italic;
+      }
+      .overlay p {
+        margin: 0;
+        color: #a4a4b2;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .overlay .big {
+        font-size: 44px;
+        font-weight: 800;
+        color: #fff;
+      }
+      .overlay button.ghost {
+        background: #14141b;
+        color: #e8e8ee;
+        border: 1px solid #2a2a36;
+      }
+      .nameRow {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+        max-width: 300px;
+      }
+      .nameRow input {
+        flex: 1;
+        min-width: 0;
+        background: #14141b;
+        color: #fff;
+        border: 1px solid #2a2a36;
+        border-radius: 10px;
+        padding: 11px 12px;
+        font-size: 16px;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .nameRow button {
+        margin-top: 0 !important;
+        padding: 11px 16px !important;
+        font-size: 14px !important;
+      }
+      .rankMsg {
+        color: #4cc3ff;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .lb {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        max-width: 320px;
+        max-height: 46vh;
+        overflow-y: auto;
+        text-align: left;
+      }
+      .lb li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        border-bottom: 1px solid #1c1c24;
+        font-size: 15px;
+      }
+      .lb li.me {
+        background: rgba(76, 195, 255, 0.14);
+        border-radius: 8px;
+      }
+      .lb .rk {
+        width: 22px;
+        color: #8a8a96;
+        font-weight: 700;
+      }
+      .lb .nm {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lb .sc {
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .lb .empty {
+        justify-content: center;
+        color: #8a8a96;
+        border: 0;
+      }
+      .overlay button {
+        touch-action: manipulation;
+        cursor: pointer;
+        margin-top: 8px;
+        background: #4cc3ff;
+        color: #04202e;
+        border: 0;
+        border-radius: 12px;
+        padding: 13px 28px;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      @media (max-width: 480px) {
+        header {
+          padding: 12px 8px;
+        }
+        header h1 {
+          max-width: calc(100% - 180px);
+          font-size: 13px;
+          text-align: center;
+        }
+        #restartBtn,
+        #pauseBtn {
+          min-height: 36px;
+          padding: 7px 8px;
+          font-size: 11px;
+        }
+        #restartBtn {
+          left: 6px;
+        }
+        #pauseBtn {
+          right: 6px;
+        }
+        .overlay {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <h1>Hunting Ghosts: Chain &amp; Jar</h1>
+        <button id="restartBtn">↻ Restart</button>
+        <button id="pauseBtn">II Pause</button>
+      </header>
+      <div class="stats">
+        <div class="stat"><small>SCORE</small><b id="score">000</b></div>
+        <div class="stat c">
+          <small>TIME</small><b id="time">15<i>s</i></b>
+        </div>
+        <div class="stat r"><small>CAUGHT</small><b id="caught">0</b></div>
+      </div>
+      <div id="stage">
+        <canvas id="c"></canvas>
+
+        <div id="startOv" class="overlay">
+          <h2>Hunting Ghosts</h2>
+          <p>
+            Tap a ghost to shoot a chain<br />and pull it into the jar.<br />You
+            have 15 seconds!
+          </p>
+          <button id="startBtn">Start</button>
+          <button id="lbBtn0" class="ghost">🏆 Leaderboard</button>
+        </div>
+
+        <div id="pauseOv" class="overlay hidden">
+          <h2>Paused</h2>
+          <button id="resumeBtn">Resume</button>
+        </div>
+
+        <div id="endOv" class="overlay hidden">
+          <h2>Time's up!</h2>
+          <div class="big" id="finalScore">0</div>
+          <p id="finalInfo"></p>
+          <div class="rankMsg" id="rankMsg"></div>
+          <div class="nameRow" id="nameRow">
+            <input
+              id="nameInput"
+              maxlength="14"
+              placeholder="Your name"
+              autocomplete="off"
+            />
+            <button id="saveName">Save</button>
+          </div>
+          <button id="againBtn">Play again</button>
+          <button id="lbBtn1" class="ghost">🏆 Leaderboard</button>
+        </div>
+
+        <div id="lbOv" class="overlay hidden">
+          <h2>🏆 Leaderboard</h2>
+          <ul class="lb" id="lbList"></ul>
+          <p id="lbNote"></p>
+          <button id="lbClose">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.onerror = function (m, u, l) {
+        var d = document.createElement("div");
+        d.style.cssText =
+          "position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b00020;color:#fff;font:12px monospace;padding:8px";
+        d.textContent = "Error: " + m + " (line " + l + ")";
+        document.body.appendChild(d);
+      };
+      (function () {
+        // reliable tap helper: works with touch and mouse, never double-fires
+        function onTap(el, fn) {
+          var lastTouch = 0;
+          el.addEventListener(
+            "touchend",
+            function (e) {
+              lastTouch = Date.now();
+              e.preventDefault();
+              fn(e);
+            },
+            false,
+          );
+          el.addEventListener(
+            "click",
+            function (e) {
+              if (Date.now() - lastTouch < 600) return;
+              fn(e);
+            },
+            false,
+          );
+        }
+        var GAME_TIME = 15;
+        var GHOST_COUNT = 6;
+
+        var canvas = document.getElementById("c");
+        var ctx = canvas.getContext("2d");
+        var stage = document.getElementById("stage");
+        var elScore = document.getElementById("score");
+        var elTime = document.getElementById("time");
+        var elCaught = document.getElementById("caught");
+        var startOv = document.getElementById("startOv");
+        var pauseOv = document.getElementById("pauseOv");
+        var endOv = document.getElementById("endOv");
+        var pauseBtn = document.getElementById("pauseBtn");
+
+        var W = 0,
+          H = 0,
+          DPR = 1;
+        var jar = {
+          x: 0,
+          y: 0,
+          w: 0,
+          h: 0,
+          neckW: 0,
+          neckH: 0,
+          mouthX: 0,
+          mouthY: 0,
+        };
+
+        var ghosts = [];
+        var chains = []; // {ghost, t}
+        var sparks = [];
+        var score = 0,
+          caught = 0,
+          timeLeft = GAME_TIME;
+        var state = "ready"; // ready | playing | paused | over
+        var cross = { x: -100, y: -100, a: 0 };
+        var last = 0;
+        var LB_KEY = "hgcj_leaderboard_v1",
+          NAME_KEY = "hgcj_name",
+          LB_MAX = 20,
+          LB_SHOW = 10;
+        var memLB = []; // fallback if storage is blocked
+        var storageOK = true;
+        var lbReturn = "start"; // which overlay to go back to
+        var currentId = null;
+
+        function loadLB() {
+          try {
+            var raw = localStorage.getItem(LB_KEY);
+            var list = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(list)) list = [];
+            memLB = list;
+            return list;
+          } catch (e) {
+            storageOK = false;
+            return memLB;
+          }
+        }
+        function saveLB(list) {
+          memLB = list;
+          try {
+            localStorage.setItem(LB_KEY, JSON.stringify(list));
+            storageOK = true;
+          } catch (e) {
+            storageOK = false;
+          }
+        }
+        function getName() {
+          try {
+            return localStorage.getItem(NAME_KEY) || "";
+          } catch (e) {
+            return "";
+          }
+        }
+        function setName(n) {
+          try {
+            localStorage.setItem(NAME_KEY, n);
+          } catch (e) {}
+        }
+        function sortLB(list) {
+          list.sort(function (a, b) {
+            return b.score - a.score || a.date - b.date;
+          });
+          return list;
+        }
+        function esc(t) {
+          return String(t).replace(/[&<>"']/g, function (c) {
+            return {
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c];
+          });
+        }
+
+        function renderLB() {
+          var list = sortLB(loadLB().slice()).slice(0, LB_SHOW);
+          var ul = document.getElementById("lbList");
+          if (!list.length) {
+            ul.innerHTML =
+              '<li class="empty">No scores yet. Be the first!</li>';
+          } else {
+            ul.innerHTML = list
+              .map(function (e, i) {
+                var medal =
+                  i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1;
+                return (
+                  '<li class="' +
+                  (e.id === currentId ? "me" : "") +
+                  '"><span class="rk">' +
+                  medal +
+                  '</span><span class="nm">' +
+                  esc(e.name) +
+                  '</span><span class="sc">' +
+                  e.score +
+                  "</span></li>"
+                );
+              })
+              .join("");
+          }
+          document.getElementById("lbNote").textContent = storageOK
+            ? "Scores are saved on this device."
+            : "Storage is blocked here, so scores will be lost when you close the page.";
+        }
+        function showLB(from) {
+          lbReturn = from;
+          renderLB();
+          startOv.classList.add("hidden");
+          endOv.classList.add("hidden");
+          document.getElementById("lbOv").classList.remove("hidden");
+        }
+        function closeLB() {
+          document.getElementById("lbOv").classList.add("hidden");
+          (lbReturn === "end" ? endOv : startOv).classList.remove("hidden");
+        }
+        loadLB();
+
+        function resize() {
+          DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+          W = stage.clientWidth;
+          H = stage.clientHeight;
+          canvas.width = W * DPR;
+          canvas.height = H * DPR;
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+          jar.w = Math.min(W * 0.4, 170);
+          jar.h = jar.w * 1.05;
+          jar.neckW = jar.w * 0.42;
+          jar.neckH = jar.w * 0.22;
+          jar.x = W / 2 - jar.w / 2;
+          jar.y = H - jar.h - 18;
+          jar.mouthX = W / 2;
+          jar.mouthY = jar.y - jar.neckH;
+        }
+
+        function rnd(a, b) {
+          return a + Math.random() * (b - a);
+        }
+
+        function spawnGhost() {
+          var g = {
+            x: rnd(30, W - 30),
+            y: rnd(20, Math.max(60, jar.mouthY - 140)),
+            vx: rnd(-22, 22),
+            vy: rnd(-14, 14),
+            s: rnd(13, 17),
+            ph: rnd(0, 6.28),
+            mode: "free", // free | pulled | jar
+            glow: 0,
+            jx: 0,
+            jy: 0,
+            jvx: 0,
+            jvy: 0,
+          };
+          if (Math.abs(g.vx) < 8) g.vx = g.vx < 0 ? -10 : 10;
+          ghosts.push(g);
+        }
+
+        function reset() {
+          ghosts = [];
+          chains = [];
+          sparks = [];
+          score = 0;
+          caught = 0;
+          timeLeft = GAME_TIME;
+          for (var i = 0; i < GHOST_COUNT; i++) spawnGhost();
+          updateHUD();
+        }
+
+        function updateHUD() {
+          elScore.textContent =
+            score < 100 ? ("00" + score).slice(-3) : String(score);
+          elCaught.textContent = caught;
+          var t = Math.max(0, Math.ceil(timeLeft));
+          elTime.innerHTML = t + "<i>s</i>";
+          elTime.className = t <= 5 ? "low" : "";
+        }
+
+        function freeCount() {
+          var n = 0;
+          for (var i = 0; i < ghosts.length; i++)
+            if (ghosts[i].mode === "free") n++;
+          return n;
+        }
+
+        /* ---------- input ---------- */
+        function pointerPos(e) {
+          var r = canvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top };
+        }
+
+        canvas.addEventListener(
+          "pointerdown",
+          function (e) {
+            e.preventDefault();
+            var p = pointerPos(e);
+            cross.x = p.x;
+            cross.y = p.y;
+            cross.a = 1;
+            if (state !== "playing") return;
+
+            var best = null,
+              bd = 1e9;
+            for (var i = 0; i < ghosts.length; i++) {
+              var g = ghosts[i];
+              if (g.mode !== "free") continue;
+              var d = Math.hypot(g.x - p.x, g.y - p.y);
+              if (d < g.s + 34 && d < bd) {
+                bd = d;
+                best = g;
+              }
+            }
+            if (best) {
+              best.mode = "pulled";
+              chains.push({ ghost: best, t: 0 });
+              burst(best.x, best.y, 6);
+            }
+          },
+          { passive: false },
+        );
+
+        canvas.addEventListener("pointermove", function (e) {
+          var p = pointerPos(e);
+          cross.x = p.x;
+          cross.y = p.y;
+        });
+
+        function burst(x, y, n) {
+          for (var i = 0; i < n; i++) {
+            var a = rnd(0, 6.28),
+              s = rnd(20, 90);
+            sparks.push({
+              x: x,
+              y: y,
+              vx: Math.cos(a) * s,
+              vy: Math.sin(a) * s,
+              life: 0.5,
+            });
+          }
+        }
+
+        /* ---------- update ---------- */
+        function update(dt) {
+          if (state === "playing") {
+            timeLeft -= dt;
+            if (timeLeft <= 0) {
+              timeLeft = 0;
+              endGame();
+            }
+            updateHUD();
+          }
+
+          var floorY = jar.mouthY - 60;
+          for (var i = 0; i < ghosts.length; i++) {
+            var g = ghosts[i];
+            g.ph += dt * 3;
+
+            if (g.mode === "free") {
+              g.x += g.vx * dt;
+              g.y += g.vy * dt + Math.sin(g.ph) * 0.35;
+              if (g.x < 20) {
+                g.x = 20;
+                g.vx = Math.abs(g.vx);
+              }
+              if (g.x > W - 20) {
+                g.x = W - 20;
+                g.vx = -Math.abs(g.vx);
+              }
+              if (g.y < 14) {
+                g.y = 14;
+                g.vy = Math.abs(g.vy);
+              }
+              if (g.y > floorY) {
+                g.y = floorY;
+                g.vy = -Math.abs(g.vy);
+              }
+              if (Math.random() < dt * 0.6) {
+                g.vx += rnd(-12, 12);
+                g.vy += rnd(-10, 10);
+              }
+              g.vx = Math.max(-34, Math.min(34, g.vx));
+              g.vy = Math.max(-22, Math.min(22, g.vy));
+              g.glow = Math.max(0, g.glow - dt * 3);
+            } else if (g.mode === "pulled") {
+              var dx = jar.mouthX - g.x,
+                dy = jar.mouthY - g.y;
+              var d = Math.hypot(dx, dy) || 1;
+              var sp = 260 + (1 - Math.min(d / 400, 1)) * 120;
+              g.x += (dx / d) * sp * dt;
+              g.y += (dy / d) * sp * dt;
+              g.glow = 1;
+              if (Math.random() < 0.5)
+                sparks.push({
+                  x: g.x,
+                  y: g.y,
+                  vx: rnd(-20, 20),
+                  vy: rnd(-20, 20),
+                  life: 0.35,
+                });
+              if (d < 14) {
+                g.mode = "jar";
+                g.jx = rnd(jar.x + 22, jar.x + jar.w - 22);
+                g.jy = jar.y + jar.h * 0.45;
+                g.x = jar.mouthX;
+                g.y = jar.mouthY + 6;
+                g.jvx = rnd(-30, 30);
+                g.jvy = rnd(10, 40);
+                g.glow = 0;
+                score += 10;
+                caught += 1;
+                updateHUD();
+                burst(jar.mouthX, jar.mouthY, 8);
+                // remove its chain
+                for (var c = chains.length - 1; c >= 0; c--)
+                  if (chains[c].ghost === g) chains.splice(c, 1);
+                // keep field populated
+                spawnGhost();
+              }
+            } else if (g.mode === "jar") {
+              // fall into jar, then bounce softly
+              g.x += g.jvx * dt;
+              g.y += g.jvy * dt;
+              g.jvy += 140 * dt;
+              var left = jar.x + 20,
+                right = jar.x + jar.w - 20;
+              var bottom = jar.y + jar.h - 20,
+                top = jar.y + 8;
+              if (g.x < left) {
+                g.x = left;
+                g.jvx = Math.abs(g.jvx);
+              }
+              if (g.x > right) {
+                g.x = right;
+                g.jvx = -Math.abs(g.jvx);
+              }
+              if (g.y > bottom) {
+                g.y = bottom;
+                g.jvy = -Math.abs(g.jvy) * 0.35;
+                g.jvx *= 0.98;
+                if (Math.abs(g.jvy) < 12) g.jvy = 0;
+              }
+              if (g.y < top && g.y > jar.mouthY) {
+                g.y = top;
+                g.jvy = Math.abs(g.jvy);
+              }
+            }
+          }
+
+          for (var s = sparks.length - 1; s >= 0; s--) {
+            var p = sparks[s];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) sparks.splice(s, 1);
+          }
+          for (var c2 = 0; c2 < chains.length; c2++) chains[c2].t += dt;
+          cross.a = Math.max(0.55, cross.a - dt * 0.5);
+        }
+
+        /* ---------- draw ---------- */
+        function drawGhost(g) {
+          var s = g.s;
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          if (g.glow > 0) {
+            ctx.shadowColor = "rgba(76,195,255," + g.glow + ")";
+            ctx.shadowBlur = 18;
+          }
+          ctx.fillStyle = g.mode === "pulled" ? "#d9f2ff" : "#fafafa";
+          ctx.beginPath();
+          ctx.moveTo(-s, s * 0.9);
+          ctx.lineTo(-s, -s * 0.2);
+          ctx.bezierCurveTo(-s, -s * 1.15, s, -s * 1.15, s, -s * 0.2);
+          ctx.lineTo(s, s * 0.9);
+          var w = Math.sin(g.ph * 2) * 1.5;
+          ctx.lineTo(s * 0.5, s * 0.55 + w);
+          ctx.lineTo(0, s * 0.9);
+          ctx.lineTo(-s * 0.5, s * 0.55 - w);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#1b1b22";
+          ctx.beginPath();
+          ctx.arc(-s * 0.35, -s * 0.15, s * 0.14, 0, 6.28);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(s * 0.35, -s * 0.15, s * 0.14, 0, 6.28);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawChain(ch) {
+          var g = ch.ghost;
+          var x1 = jar.mouthX,
+            y1 = jar.mouthY,
+            x2 = g.x,
+            y2 = g.y;
+          var dx = x2 - x1,
+            dy = y2 - y1;
+          var len = Math.hypot(dx, dy) || 1;
+          var nx = -dy / len,
+            ny = dx / len;
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.shadowColor = "rgba(76,195,255,.9)";
+          ctx.shadowBlur = 8;
+          var strands = [1, -1];
+          for (var k = 0; k < 2; k++) {
+            ctx.strokeStyle = k ? "#7fd6ff" : "#bfeaff";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            var steps = Math.max(8, Math.floor(len / 5));
+            for (var i = 0; i <= steps; i++) {
+              var t = i / steps;
+              var off = Math.sin((t * len) / 6 - ch.t * 22) * 3.2 * strands[k];
+              var px = x1 + dx * t + nx * off;
+              var py = y1 + dy * t + ny * off;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function drawJar(back) {
+          var x = jar.x,
+            y = jar.y,
+            w = jar.w,
+            h = jar.h;
+          var nx = jar.mouthX - jar.neckW / 2,
+            ny = jar.mouthY;
+          ctx.save();
+          ctx.lineJoin = "round";
+          if (back) {
+            // glass body fill
+            ctx.fillStyle = "rgba(120,190,230,.10)";
+            ctx.shadowColor = "rgba(100,190,255,.35)";
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.moveTo(nx, ny);
+            ctx.lineTo(nx, y);
+            ctx.quadraticCurveTo(x, y + 2, x, y + h * 0.18);
+            ctx.lineTo(x, y + h - 14);
+            ctx.quadraticCurveTo(x, y + h, x + 14, y + h);
+            ctx.lineTo(x + w - 14, y + h);
+            ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - 14);
+            ctx.lineTo(x + w, y + h * 0.18);
+            ctx.quadraticCurveTo(x + w, y + 2, nx + jar.neckW, y);
+            ctx.lineTo(nx + jar.neckW, ny);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.shadowColor = "rgba(100,190,255,.55)";
+            ctx.shadowBlur = 10;
+            ctx.strokeStyle = "rgba(170,220,245,.85)";
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(nx, y);
+            ctx.lineTo(nx, ny);
+            ctx.lineTo(nx + jar.neckW, ny);
+            ctx.lineTo(nx + jar.neckW, y);
+            ctx.moveTo(nx, y);
+            ctx.quadraticCurveTo(x, y + 2, x, y + h * 0.18);
+            ctx.lineTo(x, y + h - 14);
+            ctx.quadraticCurveTo(x, y + h, x + 14, y + h);
+            ctx.lineTo(x + w - 14, y + h);
+            ctx.quadraticCurveTo(x + w, y + h, x + w, y + h - 14);
+            ctx.lineTo(x + w, y + h * 0.18);
+            ctx.quadraticCurveTo(x + w, y + 2, nx + jar.neckW, y);
+            ctx.stroke();
+            // rim
+            ctx.beginPath();
+            ctx.ellipse(jar.mouthX, ny, jar.neckW / 2 + 3, 4, 0, 0, 6.28);
+            ctx.stroke();
+            // highlight
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = "rgba(220,240,255,.25)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x + 10, y + h * 0.3);
+            ctx.lineTo(x + 10, y + h * 0.7);
+            ctx.stroke();
+            // mouth glow dot
+            ctx.fillStyle = "#4cc3ff";
+            ctx.shadowColor = "#4cc3ff";
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(jar.mouthX, ny, 3, 0, 6.28);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function drawCross() {
+          if (cross.x < 0) return;
+          ctx.save();
+          ctx.strokeStyle = "rgba(255,255,255," + cross.a + ")";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cross.x - 9, cross.y);
+          ctx.lineTo(cross.x + 9, cross.y);
+          ctx.moveTo(cross.x, cross.y - 9);
+          ctx.lineTo(cross.x, cross.y + 9);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function draw() {
+          ctx.clearRect(0, 0, W, H);
+          drawJar(true);
+          var i;
+          for (i = 0; i < ghosts.length; i++)
+            if (ghosts[i].mode === "jar") drawGhost(ghosts[i]);
+          drawJar(false);
+          for (i = 0; i < chains.length; i++) drawChain(chains[i]);
+          for (i = 0; i < ghosts.length; i++)
+            if (ghosts[i].mode !== "jar") drawGhost(ghosts[i]);
+          for (i = 0; i < sparks.length; i++) {
+            var p = sparks[i];
+            ctx.fillStyle = "rgba(140,215,255," + Math.max(0, p.life * 2) + ")";
+            ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+          }
+          drawCross();
+        }
+
+        /* ---------- loop / state ---------- */
+        function frame(now) {
+          var dt = Math.min(0.05, (now - last) / 1000 || 0);
+          last = now;
+          if (state === "playing" || state === "ready" || state === "over")
+            update(state === "playing" ? dt : dt * 0.6);
+          draw();
+          requestAnimationFrame(frame);
+        }
+
+        function startGame() {
+          reset();
+          state = "playing";
+          document.getElementById("nameRow").style.display = "none";
+          startOv.classList.add("hidden");
+          endOv.classList.add("hidden");
+          pauseOv.classList.add("hidden");
+          document.getElementById("lbOv").classList.add("hidden");
+          pauseBtn.innerHTML = "II Pause";
+        }
+
+        function endGame() {
+          state = "over";
+          var list = loadLB().slice();
+          var entry = null,
+            rank = -1;
+          if (score > 0) {
+            entry = {
+              id: Date.now() + "-" + Math.floor(Math.random() * 1e6),
+              name: getName() || "Player",
+              score: score,
+              caught: caught,
+              date: Date.now(),
+            };
+            list.push(entry);
+            sortLB(list);
+            rank = list.indexOf(entry);
+            list = list.slice(0, LB_MAX);
+            saveLB(list); // saved immediately, no button press needed
+            currentId = entry.id;
+          } else {
+            currentId = null;
+          }
+
+          var top = list.length ? list[0].score : 0;
+          document.getElementById("finalScore").textContent = score;
+          document.getElementById("finalInfo").textContent =
+            "Caught " +
+            caught +
+            " ghost" +
+            (caught === 1 ? "" : "s") +
+            "  •  Best: " +
+            top;
+          var msg = document.getElementById("rankMsg");
+          var row = document.getElementById("nameRow");
+          if (entry && rank >= 0 && rank < LB_SHOW) {
+            msg.textContent =
+              rank === 0
+                ? "🥇 New #1! Score saved"
+                : "Rank #" + (rank + 1) + " • Score saved";
+            row.style.display = "flex";
+            document.getElementById("nameInput").value =
+              entry.name === "Player" ? "" : entry.name;
+          } else {
+            msg.textContent = score > 0 ? "Score saved" : "";
+            row.style.display = "none";
+          }
+          endOv.classList.remove("hidden");
+        }
+
+        function saveNameNow() {
+          var v = document
+            .getElementById("nameInput")
+            .value.trim()
+            .slice(0, 14);
+          if (!v || !currentId) return;
+          var list = loadLB().slice();
+          for (var i = 0; i < list.length; i++)
+            if (list[i].id === currentId) list[i].name = v;
+          saveLB(list);
+          setName(v);
+          document.getElementById("nameRow").style.display = "none";
+          document.getElementById("nameInput").blur();
+          document.getElementById("rankMsg").textContent = "Saved as " + v;
+          showLB("end");
+        }
+
+        function pause() {
+          if (state !== "playing") return;
+          state = "paused";
+          pauseOv.classList.remove("hidden");
+          pauseBtn.textContent = "▶ Resume";
+        }
+        function resume() {
+          if (state !== "paused") return;
+          state = "playing";
+          pauseOv.classList.add("hidden");
+          pauseBtn.innerHTML = "II Pause";
+        }
+
+        onTap(document.getElementById("startBtn"), startGame);
+        onTap(document.getElementById("againBtn"), startGame);
+        onTap(document.getElementById("lbBtn0"), function () {
+          showLB("start");
+        });
+        onTap(document.getElementById("lbBtn1"), function () {
+          var v = document.getElementById("nameInput").value.trim();
+          if (
+            v &&
+            currentId &&
+            document.getElementById("nameRow").style.display !== "none"
+          ) {
+            saveNameNow();
+          } else {
+            showLB("end");
+          }
+        });
+        onTap(document.getElementById("lbClose"), closeLB);
+        onTap(document.getElementById("saveName"), saveNameNow);
+        document
+          .getElementById("nameInput")
+          .addEventListener("keydown", function (e) {
+            if (e.key === "Enter") saveNameNow();
+          });
+        onTap(document.getElementById("resumeBtn"), resume);
+        onTap(document.getElementById("restartBtn"), startGame);
+        onTap(pauseBtn, function () {
+          state === "playing" ? pause() : resume();
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) pause();
+        });
+        window.addEventListener("resize", function () {
+          resize();
+        });
+        window.addEventListener("orientationchange", function () {
+          setTimeout(resize, 200);
+        });
+
+        resize();
+        reset();
+        requestAnimationFrame(function (t) {
+          last = t;
+          frame(t);
+        });
+      })();
+    </script>
+  </body>
+</html>
